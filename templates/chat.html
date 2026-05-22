@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediBot — AI Medical Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+  <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='style.css')}}"/>
+</head>
+<body>
+
+<div class="chat-wrapper">
+
+  <!-- Header -->
+  <div class="chat-header">
+    <div class="avatar-wrap">
+      <div class="avatar">🩺</div>
+      <span class="status-dot"></span>
+    </div>
+    <div class="header-info">
+      <h1>Medi<span>Bot</span></h1>
+      <p>AI-powered medical assistant · Always available</p>
+    </div>
+    <div class="header-badge">AI Powered</div>
+  </div>
+
+  <!-- Quick suggestions -->
+  <div class="suggestions">
+    <button class="suggestion-chip" onclick="sendSuggestion(this)">What is diabetes?</button>
+    <button class="suggestion-chip" onclick="sendSuggestion(this)">Symptoms of hypertension</button>
+    <button class="suggestion-chip" onclick="sendSuggestion(this)">How to treat fever?</button>
+    <button class="suggestion-chip" onclick="sendSuggestion(this)">What causes acne?</button>
+    <button class="suggestion-chip" onclick="sendSuggestion(this)">Signs of anemia</button>
+    <button class="suggestion-chip" onclick="sendSuggestion(this)">What is asthma?</button>
+  </div>
+
+  <!-- Messages -->
+  <div class="messages-area" id="messagesArea">
+    <div class="welcome-state" id="welcomeState">
+      <div class="welcome-icon">🩺</div>
+      <h2>How can I help you today?</h2>
+      <p>Ask me anything about symptoms, diseases, treatments, or medications. I'm here to assist.</p>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-area">
+    <form id="chatForm">
+      <div class="input-wrap">
+        <input
+          type="text"
+          id="userInput"
+          class="msg-input"
+          placeholder="Ask a medical question..."
+          autocomplete="off"
+          required
+        />
+        <button type="submit" class="send-btn" title="Send">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"></line>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+          </svg>
+        </button>
+      </div>
+    </form>
+    <div class="input-footer">
+      <span>Powered by <b>LangChain + OpenAI</b> · For informational purposes only</span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function getTime() {
+    const d = new Date();
+    return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+  }
+
+  function removeWelcome() {
+    const w = document.getElementById('welcomeState');
+    if (w) w.remove();
+  }
+
+  function appendUserMsg(text) {
+    removeWelcome();
+    const area = document.getElementById('messagesArea');
+    const html = `
+      <div class="message-row user">
+        <div class="msg-avatar user-av">👤</div>
+        <div class="bubble-wrap">
+          <div class="bubble user">${escapeHtml(text)}</div>
+          <span class="msg-time">${getTime()}</span>
+        </div>
+      </div>`;
+    area.insertAdjacentHTML('beforeend', html);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function showTyping() {
+    const area = document.getElementById('messagesArea');
+    const html = `
+      <div class="typing-row" id="typingIndicator">
+        <div class="msg-avatar bot">🩺</div>
+        <div class="typing-bubble">
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+      </div>`;
+    area.insertAdjacentHTML('beforeend', html);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function removeTyping() {
+    const t = document.getElementById('typingIndicator');
+    if (t) t.remove();
+  }
+
+  function appendBotMsg(text) {
+    const area = document.getElementById('messagesArea');
+    const html = `
+      <div class="message-row">
+        <div class="msg-avatar bot">🩺</div>
+        <div class="bubble-wrap">
+          <div class="bubble bot">${text}</div>
+          <span class="msg-time">${getTime()}</span>
+        </div>
+      </div>`;
+    area.insertAdjacentHTML('beforeend', html);
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function escapeHtml(text) {
+    const d = document.createElement('div');
+    d.appendChild(document.createTextNode(text));
+    return d.innerHTML;
+  }
+
+  function sendMessage(msg) {
+    if (!msg.trim()) return;
+    appendUserMsg(msg);
+    showTyping();
+
+    $.ajax({
+      data: { msg: msg },
+      type: 'POST',
+      url: '/get',
+    }).done(function(data) {
+      removeTyping();
+      appendBotMsg(data);
+    }).fail(function() {
+      removeTyping();
+      appendBotMsg('⚠️ Something went wrong. Please try again.');
+    });
+  }
+
+  function sendSuggestion(el) {
+    const text = el.textContent;
+    document.getElementById('userInput').value = text;
+    sendMessage(text);
+    document.getElementById('userInput').value = '';
+  }
+
+  $('#chatForm').on('submit', function(e) {
+    e.preventDefault();
+    const input = document.getElementById('userInput');
+    const msg = input.value.trim();
+    if (!msg) return;
+    input.value = '';
+    sendMessage(msg);
+  });
+</script>
+
+</body>
+</html>
